@@ -106,34 +106,34 @@ def create_parser() -> argparse.ArgumentParser:
         default=4,
         help="The number of threads to execute translation.",
     )
-    parse_params.add_argument(
+    parser.add_argument(
         "--interactive",
         "-i",
         action="store_true",
         help="Interact with GUI.",
     )
-    parse_params.add_argument(
+    parser.add_argument(
         "--share",
         action="store_true",
         help="Enable Gradio Share",
     )
-    parse_params.add_argument(
+    parser.add_argument(
         "--flask",
         action="store_true",
         help="flask",
     )
-    parse_params.add_argument(
+    parser.add_argument(
         "--celery",
         action="store_true",
         help="celery",
     )
-    parse_params.add_argument(
+    parser.add_argument(
         "--authorized",
         type=str,
         nargs="+",
         help="user name and password.",
     )
-    parse_params.add_argument(
+    parser.add_argument(
         "--prompt",
         type=str,
         help="user custom prompt.",
@@ -237,7 +237,7 @@ def find_all_files_in_directory(directory_path):
         for file in files:
             # Check if the file is a PDF
             if file.lower().endswith(".pdf"):
-                # Append the full file path to the list
+                # Append the full path to the list
                 file_paths.append(os.path.join(root, file))
 
     return file_paths
@@ -249,13 +249,13 @@ def main(args: Optional[List[str]] = None) -> int:
     logging.basicConfig(level=logging.INFO, handlers=[RichHandler()])
 
     # disable httpx, openai, httpcore, http11 logs
-    logging.getLogger("httpx").setLevel("CRITICAL")
+    logging.getLogger("httpx").setLevel(logging.CRITICAL)
     logging.getLogger("httpx").propagate = False
-    logging.getLogger("openai").setLevel("CRITICAL")
+    logging.getLogger("openai").setLevel(logging.CRITICAL)
     logging.getLogger("openai").propagate = False
-    logging.getLogger("httpcore").setLevel("CRITICAL")
+    logging.getLogger("httpcore").setLevel(logging.CRITICAL)
     logging.getLogger("httpcore").propagate = False
-    logging.getLogger("http11").setLevel("CRITICAL")
+    logging.getLogger("http11").setLevel(logging.CRITICAL)
     logging.getLogger("http11").propagate = False
 
     parsed_args = parse_args(args)
@@ -266,10 +266,12 @@ def main(args: Optional[List[str]] = None) -> int:
     if parsed_args.debug:
         log.setLevel(logging.DEBUG)
 
-    if parsed_args.onnx:
-        ModelInstance.value = OnnxModel(parsed_args.onnx)
-    else:
-        ModelInstance.value = OnnxModel.load_available()
+    # MCP mode: skip model loading
+    if not parsed_args.mcp:
+        if parsed_args.onnx:
+            ModelInstance.value = OnnxModel(parsed_args.onnx)
+        else:
+            ModelInstance.value = OnnxModel.load_available()
 
     if parsed_args.interactive:
         from pdf2zh.gui import setup_gui

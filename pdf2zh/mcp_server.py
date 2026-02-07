@@ -30,29 +30,38 @@ def create_mcp_app() -> FastMCP:
         with open(file, "rb") as f:
             file_bytes = f.read()
         await ctx.log(level="info", message=f"start translate {file}")
+
+        # Skip model loading for MCP mode to avoid external dependencies
+        # Use basic translation without DocLayout-YOLO model
+        model_instance = None
+
         with contextlib.redirect_stdout(io.StringIO()):
-            doc_mono_bytes, doc_dual_bytes = translate_stream(
-                file_bytes,
-                lang_in=lang_in,
-                lang_out=lang_out,
-                service="google",
-                model=ModelInstance.value,
-                thread=4,
-            )
-        await ctx.log(level="info", message="translate complete")
-        output_path = Path(os.path.dirname(file))
-        filename = os.path.splitext(os.path.basename(file))[0]
-        doc_mono = output_path / f"{filename}-mono.pdf"
-        doc_dual = output_path / f"{filename}-dual.pdf"
-        with open(doc_mono, "wb") as f:
-            f.write(doc_mono_bytes)
-        with open(doc_dual, "wb") as f:
-            f.write(doc_dual_bytes)
-        return f"""------------
+            try:
+                doc_mono_bytes, doc_dual_bytes = translate_stream(
+                    file_bytes,
+                    lang_in=lang_in,
+                    lang_out=lang_out,
+                    service="google",
+                    model=model_instance,
+                    thread=1,  # Use single thread for MCP mode
+                )
+                await ctx.log(level="info", message="translate complete")
+                output_path = Path(os.path.dirname(file))
+                filename = os.path.splitext(os.path.basename(file))[0]
+                doc_mono = output_path / f"{filename}-mono.pdf"
+                doc_dual = output_path / f"{filename}-dual.pdf"
+                with open(doc_mono, "wb") as f:
+                    f.write(doc_mono_bytes)
+                with open(doc_dual, "wb") as f:
+                    f.write(doc_dual_bytes)
+                return f"""------------
     translate complete
     mono pdf file: {doc_mono.absolute()}
     dual pdf file: {doc_dual.absolute()}
     """
+            except Exception as e:
+                await ctx.log(level="error", message=f"translation failed: {str(e)}")
+                return f"Translation failed: {str(e)}"
 
     return mcp
 

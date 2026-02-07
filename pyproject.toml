@@ -1,5 +1,5 @@
 [project]
-name = "pdf2zh"
+name = "iflow-mcp_pdfmathtranslate-pdf2zh"
 version = "1.9.11"
 description = "Latex PDF Translator"
 authors = [{ name = "Byaidu", email = "byaidux@gmail.com" }]
@@ -36,6 +36,7 @@ dependencies = [
     "fontTools",
     "babeldoc>=0.1.22, <0.3.0",
     "rich",
+    "mcp>=1.6.0",
 ]
 
 [project.optional-dependencies]
@@ -46,9 +47,6 @@ backend = [
 ]
 argostranslate = [
     "argostranslate"
-]
-mcp = [
-    "mcp>=1.6.0",
 ]
 
 [dependency-groups]
@@ -70,6 +68,9 @@ build-backend = "hatchling.build"
 
 [project.scripts]
 pdf2zh = "pdf2zh.pdf2zh:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["pdf2zh"]
 
 [tool.flake8]
 ignore = ["E203", "E261", "E501", "W503", "E741"]
